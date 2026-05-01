@@ -96,35 +96,22 @@ export const EnvelopesBulkMoveDialog = ({
 
   const onSubmit = async (data: TBulkMoveFormSchema) => {
     try {
-      const result = await bulkMoveEnvelopes({
+      await bulkMoveEnvelopes({
         envelopeIds,
         folderId: data.folderId,
         envelopeType,
       });
 
+      // Invalidate the appropriate query based on envelope type.
       if (isDocument) {
         await trpcUtils.document.findDocumentsInternal.invalidate();
       } else {
         await trpcUtils.template.findTemplates.invalidate();
       }
 
-      if (result.failedIds.length === 0) {
-        toast({
-          description: t`Selected items have been moved.`,
-        });
-      } else if (result.movedCount === 0) {
-        toast({
-          title: t`Failed to move items`,
-          description: t`${result.failedIds.length} item(s) could not be moved. They may have been deleted, archived, or you may not have permission.`,
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: t`Partial success`,
-          description: t`${result.movedCount} item(s) moved successfully, ${result.failedIds.length} item(s) failed.`,
-          variant: 'destructive',
-        });
-      }
+      toast({
+        description: t`Selected items have been moved.`,
+      });
 
       onSuccess?.();
       onOpenChange(false);

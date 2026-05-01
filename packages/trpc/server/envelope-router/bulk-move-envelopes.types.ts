@@ -32,7 +32,6 @@ export const ZBulkMoveEnvelopesRequestSchema = z.object({
 
 export const ZBulkMoveEnvelopesResponseSchema = z.object({
   movedCount: z.number().describe('The number of envelopes that were moved.'),
-  failedIds: z.array(z.string()).describe('The IDs of the envelopes that failed to move.'),
 });
 
 export type TBulkMoveEnvelopesRequest = z.infer<typeof ZBulkMoveEnvelopesRequestSchema>;
