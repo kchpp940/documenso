@@ -1,8 +1,5 @@
-import { TEAM_DOCUMENT_VISIBILITY_MAP } from '@documenso/lib/constants/teams';
 import { AppError, AppErrorCode } from '@documenso/lib/errors/app-error';
-import { getMultipleEnvelopeWhereInput } from '@documenso/lib/server-only/envelope/get-envelopes-by-ids';
-import { buildTeamWhereQuery } from '@documenso/lib/utils/teams';
-import { prisma } from '@documenso/prisma';
+import { bulkMoveEnvelopes } from '@documenso/lib/server-only/envelope/bulk-move-envelopes';
 
 import { authenticatedProcedure } from '../trpc';
 import {
@@ -26,48 +23,23 @@ export const bulkMoveEnvelopesRoute = authenticatedProcedure
       },
     });
 
-    // Build the where input for the update query.
-    const { envelopeWhereInput, team } = await getMultipleEnvelopeWhereInput({
-      ids: {
-        type: 'envelopeId',
-        ids: envelopeIds,
-      },
-      userId: user.id,
-      teamId,
-      type: envelopeType,
-    });
-
-    // Validate folder access if moving to a folder (not root).
-    if (folderId) {
-      const folder = await prisma.folder.findFirst({
-        where: {
-          id: folderId,
-          team: buildTeamWhereQuery({
-            teamId,
-            userId: user.id,
-          }),
-          type: envelopeType,
-          visibility: {
-            in: TEAM_DOCUMENT_VISIBILITY_MAP[team.currentTeamRole],
-          },
-        },
+    try {
+      const result = await bulkMoveEnvelopes({
+        userId: user.id,
+        teamId,
+        envelopeIds,
+        envelopeType,
+        folderId,
       });
 
-      if (!folder) {
+      return result;
+    } catch (err) {
+      if (err instanceof Error && err.message === 'FOLDER_NOT_FOUND') {
         throw new AppError(AppErrorCode.NOT_FOUND, {
           message: 'Folder not found or access denied',
         });
       }
+
+      throw err;
     }
-
-    const result = await prisma.envelope.updateMany({
-      where: envelopeWhereInput,
-      data: {
-        folderId: folderId,
-      },
-    });
-
-    return {
-      movedCount: result.count,
-    };
   });

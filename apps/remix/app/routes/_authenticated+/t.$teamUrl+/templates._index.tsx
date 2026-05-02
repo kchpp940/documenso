@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -7,20 +7,19 @@ import { Bird } from 'lucide-react';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useParams, useSearchParams } from 'react-router';
 
-import { useSessionStorage } from '@documenso/lib/client-only/hooks/use-session-storage';
 import { useCurrentOrganisation } from '@documenso/lib/client-only/providers/organisation';
 import { FolderType } from '@documenso/lib/types/folder-type';
 import { formatAvatarUrl } from '@documenso/lib/utils/avatars';
 import { formatDocumentsPath, formatTemplatesPath } from '@documenso/lib/utils/teams';
 import { trpc } from '@documenso/trpc/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@documenso/ui/primitives/avatar';
-import type { RowSelectionState } from '@documenso/ui/primitives/data-table';
 import { Tabs, TabsList, TabsTrigger } from '@documenso/ui/primitives/tabs';
 
 import { EnvelopesBulkDeleteDialog } from '~/components/dialogs/envelopes-bulk-delete-dialog';
 import { EnvelopesBulkMoveDialog } from '~/components/dialogs/envelopes-bulk-move-dialog';
 import { EnvelopeDropZoneWrapper } from '~/components/general/envelope/envelope-drop-zone-wrapper';
 import { FolderGrid } from '~/components/general/folder/folder-grid';
+import { useEnvelopesBulkSelection } from '~/hooks/use-envelopes-bulk-selection';
 import { EnvelopesTableBulkActionBar } from '~/components/tables/envelopes-table-bulk-action-bar';
 import { TemplatesTable } from '~/components/tables/templates-table';
 import { useCurrentTeam } from '~/providers/team';
@@ -52,16 +51,9 @@ export default function TemplatesPage() {
   const isOrgView = view === 'organisation';
   const showOrgTab = organisation.type !== OrganisationType.PERSONAL;
 
-  const [rowSelection, setRowSelection] = useSessionStorage<RowSelectionState>(
-    'templates-bulk-selection',
-    {},
-  );
-  const [isBulkMoveDialogOpen, setIsBulkMoveDialogOpen] = useState(false);
-  const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
-
-  const selectedEnvelopeIds = useMemo(() => {
-    return Object.keys(rowSelection).filter((id) => rowSelection[id]);
-  }, [rowSelection]);
+  const bulkSelection = useEnvelopesBulkSelection({
+    storageKey: 'templates-bulk-selection',
+  });
 
   const documentRootPath = formatDocumentsPath(team.url);
   const templateRootPath = formatTemplatesPath(team.url);
@@ -169,8 +161,8 @@ export default function TemplatesPage() {
                 documentRootPath={documentRootPath}
                 templateRootPath={templateRootPath}
                 enableSelection={!isOrgView}
-                rowSelection={isOrgView ? {} : rowSelection}
-                onRowSelectionChange={isOrgView ? undefined : setRowSelection}
+                rowSelection={isOrgView ? {} : bulkSelection.rowSelection}
+                onRowSelectionChange={isOrgView ? undefined : bulkSelection.setRowSelection}
               />
             )}
           </div>
@@ -179,27 +171,27 @@ export default function TemplatesPage() {
         {!isOrgView && (
           <>
             <EnvelopesTableBulkActionBar
-              selectedCount={selectedEnvelopeIds.length}
-              onMoveClick={() => setIsBulkMoveDialogOpen(true)}
-              onDeleteClick={() => setIsBulkDeleteDialogOpen(true)}
-              onClearSelection={() => setRowSelection({})}
+              selectedCount={bulkSelection.selectedCount}
+              onMoveClick={bulkSelection.openMoveDialog}
+              onDeleteClick={bulkSelection.openDeleteDialog}
+              onClearSelection={bulkSelection.clearSelection}
             />
 
             <EnvelopesBulkMoveDialog
-              envelopeIds={selectedEnvelopeIds}
+              envelopeIds={bulkSelection.selectedEnvelopeIds}
               envelopeType={EnvelopeType.TEMPLATE}
-              open={isBulkMoveDialogOpen}
+              open={bulkSelection.isBulkMoveDialogOpen}
               currentFolderId={folderId}
-              onOpenChange={setIsBulkMoveDialogOpen}
-              onSuccess={() => setRowSelection({})}
+              onOpenChange={bulkSelection.setIsBulkMoveDialogOpen}
+              onSuccess={bulkSelection.clearSelection}
             />
 
             <EnvelopesBulkDeleteDialog
-              envelopeIds={selectedEnvelopeIds}
+              envelopeIds={bulkSelection.selectedEnvelopeIds}
               envelopeType={EnvelopeType.TEMPLATE}
-              open={isBulkDeleteDialogOpen}
-              onOpenChange={setIsBulkDeleteDialogOpen}
-              onSuccess={() => setRowSelection({})}
+              open={bulkSelection.isBulkDeleteDialogOpen}
+              onOpenChange={bulkSelection.setIsBulkDeleteDialogOpen}
+              onSuccess={bulkSelection.clearSelection}
             />
           </>
         )}

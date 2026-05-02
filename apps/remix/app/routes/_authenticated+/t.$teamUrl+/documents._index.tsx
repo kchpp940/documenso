@@ -8,7 +8,6 @@ import { useParams, useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import { z } from 'zod';
 
-import { useSessionStorage } from '@documenso/lib/client-only/hooks/use-session-storage';
 import { useCurrentOrganisation } from '@documenso/lib/client-only/providers/organisation';
 import { STATS_COUNT_CAP } from '@documenso/lib/constants/document';
 import { SKIP_QUERY_BATCH_META } from '@documenso/lib/constants/trpc';
@@ -20,7 +19,6 @@ import { trpc } from '@documenso/trpc/react';
 import type { TFindDocumentsInternalResponse } from '@documenso/trpc/server/document-router/find-documents-internal.types';
 import { ZFindDocumentsInternalRequestSchema } from '@documenso/trpc/server/document-router/find-documents-internal.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@documenso/ui/primitives/avatar';
-import type { RowSelectionState } from '@documenso/ui/primitives/data-table';
 import { Tabs, TabsList, TabsTrigger } from '@documenso/ui/primitives/tabs';
 
 import { DocumentMoveToFolderDialog } from '~/components/dialogs/document-move-to-folder-dialog';
@@ -31,6 +29,7 @@ import { DocumentStatus } from '~/components/general/document/document-status';
 import { EnvelopeDropZoneWrapper } from '~/components/general/envelope/envelope-drop-zone-wrapper';
 import { FolderGrid } from '~/components/general/folder/folder-grid';
 import { PeriodSelector } from '~/components/general/period-selector';
+import { useEnvelopesBulkSelection } from '~/hooks/use-envelopes-bulk-selection';
 import { DocumentsTable } from '~/components/tables/documents-table';
 import { DocumentsTableEmptyState } from '~/components/tables/documents-table-empty-state';
 import { DocumentsTableSenderFilter } from '~/components/tables/documents-table-sender-filter';
@@ -62,16 +61,9 @@ export default function DocumentsPage() {
   const [isMovingDocument, setIsMovingDocument] = useState(false);
   const [documentToMove, setDocumentToMove] = useState<number | null>(null);
 
-  const [rowSelection, setRowSelection] = useSessionStorage<RowSelectionState>(
-    'documents-bulk-selection',
-    {},
-  );
-  const [isBulkMoveDialogOpen, setIsBulkMoveDialogOpen] = useState(false);
-  const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
-
-  const selectedEnvelopeIds = useMemo(() => {
-    return Object.keys(rowSelection).filter((id) => rowSelection[id]);
-  }, [rowSelection]);
+  const bulkSelection = useEnvelopesBulkSelection({
+    storageKey: 'documents-bulk-selection',
+  });
 
   const [stats, setStats] = useState<TFindDocumentsInternalResponse['stats']>({
     [ExtendedDocumentStatus.DRAFT]: 0,
@@ -219,8 +211,8 @@ export default function DocumentsPage() {
                   setIsMovingDocument(true);
                 }}
                 enableSelection
-                rowSelection={rowSelection}
-                onRowSelectionChange={setRowSelection}
+                rowSelection={bulkSelection.rowSelection}
+                onRowSelectionChange={bulkSelection.setRowSelection}
               />
             )}
           </div>
@@ -242,27 +234,27 @@ export default function DocumentsPage() {
         )}
 
         <EnvelopesTableBulkActionBar
-          selectedCount={selectedEnvelopeIds.length}
-          onMoveClick={() => setIsBulkMoveDialogOpen(true)}
-          onDeleteClick={() => setIsBulkDeleteDialogOpen(true)}
-          onClearSelection={() => setRowSelection({})}
+          selectedCount={bulkSelection.selectedCount}
+          onMoveClick={bulkSelection.openMoveDialog}
+          onDeleteClick={bulkSelection.openDeleteDialog}
+          onClearSelection={bulkSelection.clearSelection}
         />
 
         <EnvelopesBulkMoveDialog
-          envelopeIds={selectedEnvelopeIds}
+          envelopeIds={bulkSelection.selectedEnvelopeIds}
           envelopeType={EnvelopeType.DOCUMENT}
-          open={isBulkMoveDialogOpen}
+          open={bulkSelection.isBulkMoveDialogOpen}
           currentFolderId={folderId}
-          onOpenChange={setIsBulkMoveDialogOpen}
-          onSuccess={() => setRowSelection({})}
+          onOpenChange={bulkSelection.setIsBulkMoveDialogOpen}
+          onSuccess={bulkSelection.clearSelection}
         />
 
         <EnvelopesBulkDeleteDialog
-          envelopeIds={selectedEnvelopeIds}
+          envelopeIds={bulkSelection.selectedEnvelopeIds}
           envelopeType={EnvelopeType.DOCUMENT}
-          open={isBulkDeleteDialogOpen}
-          onOpenChange={setIsBulkDeleteDialogOpen}
-          onSuccess={() => setRowSelection({})}
+          open={bulkSelection.isBulkDeleteDialogOpen}
+          onOpenChange={bulkSelection.setIsBulkDeleteDialogOpen}
+          onSuccess={bulkSelection.clearSelection}
         />
       </div>
     </EnvelopeDropZoneWrapper>

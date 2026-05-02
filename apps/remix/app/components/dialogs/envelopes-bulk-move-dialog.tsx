@@ -80,29 +80,10 @@ export const EnvelopesBulkMoveDialog = ({
     },
   );
 
-  const { mutateAsync: bulkMoveEnvelopes } = trpc.envelope.bulk.move.useMutation();
-
   const trpcUtils = trpc.useUtils();
 
-  useEffect(() => {
-    if (open) {
-      setSearchTerm('');
-
-      form.reset({
-        folderId: currentFolderId,
-      });
-    }
-  }, [open, currentFolderId]);
-
-  const onSubmit = async (data: TBulkMoveFormSchema) => {
-    try {
-      await bulkMoveEnvelopes({
-        envelopeIds,
-        folderId: data.folderId,
-        envelopeType,
-      });
-
-      // Invalidate the appropriate query based on envelope type.
+  const { mutateAsync: bulkMoveEnvelopes, isPending } = trpc.envelope.bulk.move.useMutation({
+    onSuccess: async () => {
       if (isDocument) {
         await trpcUtils.document.findDocumentsInternal.invalidate();
       } else {
@@ -115,7 +96,8 @@ export const EnvelopesBulkMoveDialog = ({
 
       onSuccess?.();
       onOpenChange(false);
-    } catch (err) {
+    },
+    onError: (err) => {
       const error = AppError.parseError(err);
 
       const errorMessage = match(error.code)
@@ -131,7 +113,25 @@ export const EnvelopesBulkMoveDialog = ({
         description: errorMessage,
         variant: 'destructive',
       });
+    },
+  });
+
+  useEffect(() => {
+    if (open) {
+      setSearchTerm('');
+
+      form.reset({
+        folderId: currentFolderId,
+      });
     }
+  }, [open, currentFolderId]);
+
+  const onSubmit = async (data: TBulkMoveFormSchema) => {
+    await bulkMoveEnvelopes({
+      envelopeIds,
+      folderId: data.folderId,
+      envelopeType,
+    });
   };
 
   const filteredFolders = folders?.data.filter((folder) =>
@@ -242,8 +242,8 @@ export const EnvelopesBulkMoveDialog = ({
 
               <Button
                 type="submit"
-                disabled={isFoldersLoading || form.formState.isSubmitting}
-                loading={form.formState.isSubmitting}
+                disabled={isFoldersLoading || isPending}
+                loading={isPending}
               >
                 <Trans>Move</Trans>
               </Button>
