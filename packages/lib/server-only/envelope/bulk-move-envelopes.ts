@@ -19,7 +19,7 @@ export type BulkMoveEnvelopesResult = {
   movedCount: number;
 };
 
-const mapEnvelopeTypeToFolderType = (envelopeType: EnvelopeType): TFolderType => {
+export const mapEnvelopeTypeToFolderType = (envelopeType: EnvelopeType): TFolderType => {
   return envelopeType === EnvelopeType.TEMPLATE ? FolderType.TEMPLATE : FolderType.DOCUMENT;
 };
 

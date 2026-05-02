@@ -1,10 +1,14 @@
-import { describe, it, expectTypeOf } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import { EnvelopeType } from '@prisma/client';
 
 import {
   type BulkMoveEnvelopesOptions,
   type BulkMoveEnvelopesResult,
   mapEnvelopeTypeToFolderType,
+  bulkMoveEnvelopes,
 } from './bulk-move-envelopes';
 import { FolderType, type TFolderType } from '../../types/folder-type';
 
@@ -46,6 +50,17 @@ describe('bulkMoveEnvelopes 静态契约检查', () => {
       const result = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
       expectTypeOf(result).toEqualTypeOf<TFolderType>();
     });
+
+    it('映射函数应该是纯函数，无副作用', () => {
+      const docResult1 = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const docResult2 = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const templateResult1 = mapEnvelopeTypeToFolderType(EnvelopeType.TEMPLATE);
+      const templateResult2 = mapEnvelopeTypeToFolderType(EnvelopeType.TEMPLATE);
+
+      expect(docResult1).toBe(docResult2);
+      expect(templateResult1).toBe(templateResult2);
+      expect(docResult1).not.toBe(templateResult1);
+    });
   });
 
   describe('Options 类型', () => {
@@ -65,6 +80,68 @@ describe('bulkMoveEnvelopes 静态契约检查', () => {
 
     it('folderId 应该是 string | null', () => {
       expectTypeOf<BulkMoveEnvelopesOptions['folderId']>().toEqualTypeOf<string | null>();
+    });
+  });
+});
+
+describe('bulkMoveEnvelopes 实现约束检查', () => {
+  const sourceFilePath = path.resolve(__dirname, './bulk-move-envelopes.ts');
+  const sourceCode = fs.readFileSync(sourceFilePath, 'utf-8');
+
+  describe('使用 updateMany 而非逐项更新', () => {
+    it('应该使用 prisma.envelope.updateMany', () => {
+      expect(sourceCode).toContain('prisma.envelope.updateMany');
+    });
+
+    it('不应该使用循环中的 update（逐项更新模式）', () => {
+      const pattern1 = /for\s*\([^)]*\)\s*\{[^}]*update\s*\(/s;
+      const pattern2 = /forEach\s*\([^)]*\)\s*\{[^}]*update\s*\(/s;
+      const pattern3 = /\.map\s*\([^)]*\)\s*\{[^}]*update\s*\(/s;
+
+      expect(pattern1.test(sourceCode)).toBe(false);
+      expect(pattern2.test(sourceCode)).toBe(false);
+      expect(pattern3.test(sourceCode)).toBe(false);
+    });
+
+    it('不应该在 bulkMoveEnvelopes 函数内包含 for 循环来处理 envelopeIds', () => {
+      const functionMatch = sourceCode.match(/export const bulkMoveEnvelopes[\s\S]*?^};/m);
+      expect(functionMatch).not.toBeNull();
+
+      const functionBody = functionMatch ? functionMatch[0] : '';
+      
+      const hasForLoop = /\bfor\s*\(/.test(functionBody);
+      const hasForEach = /\.forEach\s*\(/.test(functionBody);
+      const hasMap = /envelopeIds\s*\.\s*map\s*\(/.test(functionBody);
+
+      expect(hasForLoop).toBe(false);
+      expect(hasForEach).toBe(false);
+      expect(hasMap).toBe(false);
+    });
+  });
+
+  describe('不包含 failedIds 相关逻辑', () => {
+    it('源代码不应该包含 failedIds 字符串', () => {
+      expect(sourceCode).not.toContain('failedIds');
+    });
+
+    it('返回对象只包含 movedCount', () => {
+      const returnMatch = sourceCode.match(/return\s*\{[^}]*\}/s);
+      expect(returnMatch).not.toBeNull();
+
+      const returnStatement = returnMatch ? returnMatch[0] : '';
+      
+      expect(returnStatement).toContain('movedCount');
+      expect(returnStatement).not.toContain('failedIds');
+    });
+  });
+
+  describe('函数签名检查', () => {
+    it('bulkMoveEnvelopes 应该是导出的函数', () => {
+      expect(typeof bulkMoveEnvelopes).toBe('function');
+    });
+
+    it('mapEnvelopeTypeToFolderType 应该是导出的函数', () => {
+      expect(typeof mapEnvelopeTypeToFolderType).toBe('function');
     });
   });
 });

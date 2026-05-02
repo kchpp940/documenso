@@ -40,6 +40,7 @@
     "translate": "npm run translate:extract && npm run translate:compile",
     "translate:extract": "lingui extract --clean",
     "translate:compile": "lingui compile",
+    "bulk-move:light-check": "node scripts/verify-bulk-move-contract.js",
     "bulk-move:contract-check": "npm run lint -w @documenso/lib && npm run test -w @documenso/lib -- --run --testNamePattern=\"bulk-move|FolderType\"",
     "bulk-move:e2e-contract": "npm run test:dev -w @documenso/app-tests -- --grep=\"\\[CONTRACT\\]\" e2e/contracts/"
   },
