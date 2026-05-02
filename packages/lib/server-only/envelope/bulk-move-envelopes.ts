@@ -1,11 +1,11 @@
 import { EnvelopeType } from '@prisma/client';
 
 import { TEAM_DOCUMENT_VISIBILITY_MAP } from '../../constants/teams';
+import { envelopeTypeToFolderType } from '../../types/envelope-folder-type-contract';
 import { buildTeamWhereQuery } from '../../utils/teams';
 import { prisma } from '@documenso/prisma';
 
 import { getMultipleEnvelopeWhereInput } from './get-envelopes-by-ids';
-import { FolderType, type TFolderType } from '../../types/folder-type';
 
 export type BulkMoveEnvelopesOptions = {
   userId: number;
@@ -17,10 +17,6 @@ export type BulkMoveEnvelopesOptions = {
 
 export type BulkMoveEnvelopesResult = {
   movedCount: number;
-};
-
-export const mapEnvelopeTypeToFolderType = (envelopeType: EnvelopeType): TFolderType => {
-  return envelopeType === EnvelopeType.TEMPLATE ? FolderType.TEMPLATE : FolderType.DOCUMENT;
 };
 
 export const validateTargetFolder = async ({
@@ -40,7 +36,7 @@ export const validateTargetFolder = async ({
     return;
   }
 
-  const folderType = mapEnvelopeTypeToFolderType(envelopeType);
+  const folderType = envelopeTypeToFolderType(envelopeType);
 
   const folder = await prisma.folder.findFirst({
     where: {

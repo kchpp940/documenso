@@ -11,6 +11,7 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { AppError, AppErrorCode } from '@documenso/lib/errors/app-error';
+import { envelopeTypeToFolderType } from '@documenso/lib/types/envelope-folder-type-contract';
 import { trpc } from '@documenso/trpc/react';
 import { Button } from '@documenso/ui/primitives/button';
 import {
@@ -73,7 +74,7 @@ export const EnvelopesBulkMoveDialog = ({
   const { data: folders, isLoading: isFoldersLoading } = trpc.folder.findFoldersInternal.useQuery(
     {
       parentId: currentFolderId,
-      type: envelopeType,
+      type: envelopeTypeToFolderType(envelopeType),
     },
     {
       enabled: open,
@@ -121,7 +122,7 @@ export const EnvelopesBulkMoveDialog = ({
       setSearchTerm('');
 
       form.reset({
-        folderId: currentFolderId,
+        folderId: currentFolderId ?? null,
       });
     }
   }, [open, currentFolderId]);

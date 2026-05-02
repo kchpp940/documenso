@@ -7,9 +7,9 @@ import { EnvelopeType } from '@prisma/client';
 import {
   type BulkMoveEnvelopesOptions,
   type BulkMoveEnvelopesResult,
-  mapEnvelopeTypeToFolderType,
   bulkMoveEnvelopes,
 } from './bulk-move-envelopes';
+import { envelopeTypeToFolderType } from '../../types/envelope-folder-type-contract';
 import { FolderType, type TFolderType } from '../../types/folder-type';
 
 describe('bulkMoveEnvelopes 静态契约检查', () => {
@@ -37,25 +37,25 @@ describe('bulkMoveEnvelopes 静态契约检查', () => {
 
   describe('FolderType/EnvelopeType 映射', () => {
     it('EnvelopeType.DOCUMENT 应该映射到 FolderType.DOCUMENT', () => {
-      const result = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const result = envelopeTypeToFolderType(EnvelopeType.DOCUMENT);
       expect(result).toBe(FolderType.DOCUMENT);
     });
 
     it('EnvelopeType.TEMPLATE 应该映射到 FolderType.TEMPLATE', () => {
-      const result = mapEnvelopeTypeToFolderType(EnvelopeType.TEMPLATE);
+      const result = envelopeTypeToFolderType(EnvelopeType.TEMPLATE);
       expect(result).toBe(FolderType.TEMPLATE);
     });
 
     it('返回类型应该是 TFolderType', () => {
-      const result = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const result = envelopeTypeToFolderType(EnvelopeType.DOCUMENT);
       expectTypeOf(result).toEqualTypeOf<TFolderType>();
     });
 
     it('映射函数应该是纯函数，无副作用', () => {
-      const docResult1 = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
-      const docResult2 = mapEnvelopeTypeToFolderType(EnvelopeType.DOCUMENT);
-      const templateResult1 = mapEnvelopeTypeToFolderType(EnvelopeType.TEMPLATE);
-      const templateResult2 = mapEnvelopeTypeToFolderType(EnvelopeType.TEMPLATE);
+      const docResult1 = envelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const docResult2 = envelopeTypeToFolderType(EnvelopeType.DOCUMENT);
+      const templateResult1 = envelopeTypeToFolderType(EnvelopeType.TEMPLATE);
+      const templateResult2 = envelopeTypeToFolderType(EnvelopeType.TEMPLATE);
 
       expect(docResult1).toBe(docResult2);
       expect(templateResult1).toBe(templateResult2);
@@ -140,8 +140,9 @@ describe('bulkMoveEnvelopes 实现约束检查', () => {
       expect(typeof bulkMoveEnvelopes).toBe('function');
     });
 
-    it('mapEnvelopeTypeToFolderType 应该是导出的函数', () => {
-      expect(typeof mapEnvelopeTypeToFolderType).toBe('function');
+    it('应该使用标准的 envelopeTypeToFolderType 函数', () => {
+      expect(sourceCode).toContain('envelopeTypeToFolderType');
+      expect(sourceCode).toContain('from \'../../types/envelope-folder-type-contract\'');
     });
   });
 });
